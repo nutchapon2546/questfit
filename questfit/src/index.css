@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #145078;
+  --color-brand-dark: #0E3A58;
+  --color-brand-soft: #E3EEF6;
+  --color-gold: #F2C14E;
+  --color-ink: #1B2733;
+  --color-muted: #5E6B78;
+  --color-paper: #F5F8FB;
+  --color-ok: #1F7A4D;
+  --color-warn: #B4541A;
+  --font-sans: "Sarabun", system-ui, sans-serif;
+  --font-display: "Prompt", "Sarabun", sans-serif;
+}
+
+html, body, #root { min-height: 100%; }
+body { background: var(--color-paper); color: var(--color-ink); -webkit-tap-highlight-color: transparent; }
+@utility card { @apply bg-white rounded-2xl shadow-sm border border-slate-100 p-4; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-semibold transition active:scale-[.98] disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-brand text-white hover:bg-brand-dark; }
+@utility btn-ghost { @apply btn bg-brand-soft text-brand; }
+@utility input { @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand/20; }
+@utility label { @apply block text-sm font-semibold text-ink mb-1; }
+@utility h1 { @apply font-display text-2xl font-bold text-brand; }
+@utility h2 { @apply font-display text-lg font-bold text-ink; }
