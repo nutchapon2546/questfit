@@ -4,8 +4,8 @@ import { DEMO } from '../lib/api'
 const tabs = [
   { to: '/', label: 'หน้าหลัก', icon: '🏠' },
   { to: '/play', label: 'เล่นเกม', icon: '🎮' },
-  { to: '/checkin', label: 'เช็คอิน', icon: '🌙' },
-  { to: '/progress', label: 'ความคืบหน้า', icon: '📈' },
+  { to: '/town', label: 'เมือง', icon: '🏘️' },
+  { to: '/friends', label: 'เพื่อน', icon: '👥' },
   { to: '/me', label: 'ฉัน', icon: '👤' },
 ]
 
