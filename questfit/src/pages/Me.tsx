@@ -32,7 +32,11 @@ export default function Me() {
           <li className="flex items-center justify-between"><span>ความพึงพอใจ (SUS)</span><span>{has('sus', 'post') ? '✓ ทำแล้ว' : endPhase ? <Link className="text-brand underline" to="/survey/sus/post">ทำเลย</Link> : <span className="text-muted">เปิดสัปดาห์ที่ {STUDY.TOTAL_WEEKS}</span>}</span></li>
         </ul>
       </section>
-      <Link to="/weight" className="btn-ghost mb-3 w-full">⚖️ บันทึกน้ำหนัก</Link>
+      <div className="mb-3 grid grid-cols-3 gap-2">
+        <Link to="/checkin" className="btn-ghost">🌙 เช็คอิน</Link>
+        <Link to="/weight" className="btn-ghost">⚖️ น้ำหนัก</Link>
+        <Link to="/progress" className="btn-ghost">📈 กราฟ</Link>
+      </div>
       <button className="btn w-full border border-slate-200 bg-white text-warn" onClick={() => api.signOut()}>ออกจากระบบ</button>
       {DEMO && <button className="mt-3 w-full text-xs text-muted underline" onClick={() => { localStorage.removeItem('questfit-demo'); location.reload() }}>ล้างข้อมูลโหมดทดลอง</button>}
       <p className="mt-6 text-center text-xs text-muted">ติดตั้งเป็นแอป: iPhone กดปุ่มแชร์ › เพิ่มไปยังหน้าจอโฮม · Android กดเมนู ⋮ › ติดตั้งแอป</p>

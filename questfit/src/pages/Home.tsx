@@ -9,10 +9,11 @@ import { Page, Progress, Spinner } from '../components/ui'
 export default function Home() {
   const { data, loading } = useAsync(async () => {
     const profile = await api.getProfile()
-    return { profile, week: await loadWeek(profile?.study_start ?? null) }
+    const [week, town] = await Promise.all([loadWeek(profile?.study_start ?? null), api.myTown().catch(() => null)])
+    return { profile, week, town }
   })
   if (loading || !data) return <Spinner />
-  const { profile, week } = data
+  const { profile, week, town } = data
   const q = week.quest
   const done = q ? week.qualifying >= q.frequency : false
 
@@ -23,9 +24,15 @@ export default function Home() {
           <p className="text-sm text-muted">สวัสดี</p>
           <h1 className="h1">{profile?.display_name || 'นักผจญภัย'}</h1>
         </div>
-        <div className="rounded-2xl bg-gold/20 px-3 py-2 text-center">
-          <div className="font-display text-xl font-bold text-ink">⭐ {profile?.points ?? 0}</div>
-          <div className="text-[11px] text-muted">คะแนน</div>
+        <div className="flex gap-2">
+          <div className="rounded-2xl bg-gold/20 px-3 py-2 text-center">
+            <div className="font-display text-xl font-bold text-ink">⭐ {town?.points ?? profile?.points ?? 0}</div>
+            <div className="text-[11px] text-muted">คะแนน</div>
+          </div>
+          <Link to="/town" className="rounded-2xl bg-amber-100 px-3 py-2 text-center">
+            <div className="font-display text-xl font-bold text-ink">🪙 {town?.coins ?? 0}</div>
+            <div className="text-[11px] text-muted">เหรียญ</div>
+          </Link>
         </div>
       </div>
 
@@ -67,6 +74,8 @@ export default function Home() {
           <div className="text-xs text-muted">{week.weighedThisWeek ? 'บันทึกแล้ว ✓' : 'ยังไม่ได้บันทึก'}</div>
         </Link>
       </div>
+
+      <Link to="/progress" className="card mb-3 flex items-center gap-3"><span className="text-2xl">📈</span><span className="flex-1 font-semibold">ความคืบหน้าและแบดจ์</span><span className="text-muted">›</span></Link>
 
       <section className="card">
         <h2 className="h2 mb-2">กิจกรรมสัปดาห์นี้</h2>

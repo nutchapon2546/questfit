@@ -19,7 +19,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     setBusy(true)
     try {
       const ws = weekStart()
-      await api.saveProfile({ ...p, baseline_met_min: metMin, study_start: ws, consent: true, onboarded: false, points: 0 })
+      await api.saveProfile({ ...p, baseline_met_min: metMin, study_start: ws, consent: true, onboarded: false })
       await api.saveQuestionnaire({ kind: 'ipaq', phase: 'pre', answers: ip, score: metMin })
       await api.saveQuestionnaire({ kind: 'psqi', phase: 'pre', answers: psqiAnswers as Record<string, unknown>, score: score.global })
       await api.upsertWeight({ week_start: ws, weight_kg: p.baseline_weight_kg, waist_cm: null })
