@@ -14,6 +14,10 @@ import Weight from './pages/Weight'
 import ProgressPage from './pages/Progress'
 import Survey from './pages/Survey'
 import Me from './pages/Me'
+import Town from './pages/Town'
+import Spin from './pages/Spin'
+import Attack from './pages/Attack'
+import Friends from './pages/Friends'
 
 export default function App() {
   const [user, setUser] = useState<AuthUser | null | undefined>(undefined)
@@ -34,6 +38,9 @@ export default function App() {
 
   return (
     <Routes>
+      <Route path="town" element={<Town />} />
+      <Route path="town/spin" element={<Spin />} />
+      <Route path="town/attack" element={<Attack />} />
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="play" element={<Play />} />
@@ -43,6 +50,7 @@ export default function App() {
         <Route path="progress" element={<ProgressPage />} />
         <Route path="survey/:kind/:phase" element={<Survey />} />
         <Route path="me" element={<Me />} />
+        <Route path="friends" element={<Friends />} />
         <Route path="*" element={<Navigate to="/" />} />
       </Route>
     </Routes>
