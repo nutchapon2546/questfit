@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { ActivitySession, Badge, DailyCheckin, Profile, Quest, Questionnaire, WeeklyWeight } from './types'
+import type { ActivitySession, Badge, DailyCheckin, Friend, Profile, Quest, Questionnaire, Result, Slot, Town, WeeklyWeight } from './types'
 
 const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -28,6 +28,13 @@ export interface Backend {
   listQuestionnaires(): Promise<Questionnaire[]>
   listBadges(): Promise<Badge[]>
   addBadge(code: string): Promise<void>
+  addPoints(points: number, reason: string): Promise<void>
+  redeemCode(code: string): Promise<Result>
+  getFriends(): Promise<Friend[]>
+  myTown(): Promise<Town>
+  upgrade(slot: Slot): Promise<Result>
+  spin(): Promise<Result>
+  attack(friendId: string): Promise<Result>
 }
 
 // ---------------- Supabase backend ----------------
@@ -69,10 +76,17 @@ class SupabaseBackend implements Backend {
   async listQuestionnaires() { return this.check(await this.sb.from('questionnaires').select('*')) as Questionnaire[] }
   async listBadges() { return this.check(await this.sb.from('badges').select('code, earned_at')) as Badge[] }
   async addBadge(code: string) { const user_id = await this.uid(); await this.sb.from('badges').upsert({ user_id, code }, { onConflict: 'user_id,code', ignoreDuplicates: true }) }
+  async addPoints(points: number, reason: string) { this.check(await this.sb.rpc('add_points', { p_points: points, p_reason: reason })) }
+  async redeemCode(code: string) { return this.check(await this.sb.rpc('redeem_friend_code', { p_code: code })) as Result }
+  async getFriends() { return this.check(await this.sb.rpc('get_friends')) as Friend[] }
+  async myTown() { return this.check(await this.sb.rpc('my_town')) as Town }
+  async upgrade(slot: Slot) { return this.check(await this.sb.rpc('upgrade_building', { p_slot: slot })) as Result }
+  async spin() { return this.check(await this.sb.rpc('spin_wheel')) as Result }
+  async attack(friendId: string) { return this.check(await this.sb.rpc('attack_friend', { p_friend: friendId })) as Result }
 }
 
 // ---------------- Demo backend (localStorage, for preview without Supabase) ----------------
-type Store = { user: AuthUser | null; profile: Profile | null; sessions: ActivitySession[]; checkins: DailyCheckin[]; weights: WeeklyWeight[]; quests: Quest[]; questionnaires: Questionnaire[]; badges: Badge[] }
+type Store = { user: AuthUser | null; profile: Profile | null; sessions: ActivitySession[]; checkins: DailyCheckin[]; weights: WeeklyWeight[]; quests: Quest[]; questionnaires: Questionnaire[]; badges: Badge[]; town?: Town; friends?: Friend[] }
 const KEY_LS = 'questfit-demo'
 function load(): Store {
   try { const s = localStorage.getItem(KEY_LS); if (s) return JSON.parse(s) } catch { /* ignore */ }
@@ -104,6 +118,54 @@ class DemoBackend implements Backend {
   async listQuestionnaires() { return this.s.questionnaires }
   async listBadges() { return this.s.badges }
   async addBadge(code: string) { if (!this.s.badges.find((b) => b.code === code)) { this.s.badges.push({ code, earned_at: new Date().toISOString() }); this.save() } }
+  private town(): Town {
+    if (!this.s.town) this.s.town = { coins: this.s.profile?.points ?? 0, points: this.s.profile?.points ?? 0, shields: 0, pending_hammers: 0, town_level: 1, friend_code: 'DEMO7', referrals_used: 0,
+      buildings: (['house', 'garden', 'court', 'tree', 'statue'] as Slot[]).map((slot) => ({ slot, level: 0, disabled_until: null })), attacks: [] }
+    return this.s.town
+  }
+  async addPoints(points: number) { const t = this.town(); t.coins += points; t.points += points; if (this.s.profile) this.s.profile.points += points; this.save() }
+  async redeemCode(code: string) {
+    const t = this.town(); const c = code.trim().toUpperCase()
+    if (c === t.friend_code) return { ok: false, error: 'ใส่รหัสของตัวเองไม่ได้' }
+    if (c.length !== 5) return { ok: false, error: 'ไม่พบรหัสนี้' }
+    this.s.friends = this.s.friends ?? []
+    if (this.s.friends.find((f) => f.friend_code === c)) return { ok: false, error: 'เป็นเพื่อนกันอยู่แล้ว' }
+    if (t.referrals_used >= 3) return { ok: false, error: 'ใส่รหัสครบ 3 คนแล้ว' }
+    t.referrals_used++; await this.addPoints(100)
+    this.s.friends.push({ id: c, display_name: 'เพื่อน ' + c, friend_code: c, points: 100 + Math.floor(Math.random() * 300), town_level: 1, week_sessions: Math.floor(Math.random() * 4), quest_frequency: 3,
+      buildings: (['house', 'garden', 'court', 'tree', 'statue'] as Slot[]).map((slot) => ({ slot, level: Math.floor(Math.random() * 3), disabled: false })) })
+    this.save(); return { ok: true, friend: 'เพื่อน ' + c, bonus: 100 }
+  }
+  async getFriends() { return this.s.friends ?? [] }
+  async myTown() { return this.town() }
+  async upgrade(slot: Slot) {
+    const t = this.town(); const b = t.buildings.find((x) => x.slot === slot)!
+    if (b.level >= 3) return { ok: false, error: 'ระดับสูงสุดแล้ว' }
+    const cost = [50, 100, 200][b.level] * t.town_level
+    if (t.coins < cost) return { ok: false, error: 'เหรียญไม่พอ' }
+    t.coins -= cost; b.level++; b.disabled_until = null
+    let level_up = false
+    if (t.buildings.every((x) => x.level >= 3)) { t.town_level++; t.buildings.forEach((x) => (x.level = 0)); level_up = true }
+    this.save(); return { ok: true, cost, level_up }
+  }
+  async spin() {
+    const t = this.town(); if (t.coins < 20) return { ok: false, error: 'เหรียญไม่พอ (ต้องใช้ 20)' }
+    t.coins -= 20; const r = Math.random(); let outcome = 'coins'; let amount = 0
+    if (r < 0.45) amount = 10 + Math.floor(Math.random() * 51)
+    else if (r < 0.7) { if (this.s.friends?.length) outcome = 'hammer'; else amount = 30 }
+    else if (r < 0.85) { if (t.shields < 3) outcome = 'shield'; else amount = 20 }
+    else { outcome = 'gift'; amount = 80 + Math.floor(Math.random() * 71) }
+    if (outcome === 'hammer') t.pending_hammers++; else if (outcome === 'shield') t.shields++; else t.coins += amount
+    this.save(); return { ok: true, outcome, amount }
+  }
+  async attack(friendId: string) {
+    const t = this.town(); const f = this.s.friends?.find((x) => x.id === friendId)
+    if (!f || t.pending_hammers < 1) return { ok: false, error: 'ไม่มีค้อน' }
+    t.pending_hammers--; t.coins += 40
+    const b = f.buildings.find((x) => x.level > 0 && !x.disabled)
+    if (b) b.disabled = true
+    this.save(); return { ok: true, result: b ? 'hit' : 'empty', slot: b?.slot, reward: 40, friend: f.display_name }
+  }
 }
 
 export const api: Backend = DEMO ? new DemoBackend() : new SupabaseBackend()

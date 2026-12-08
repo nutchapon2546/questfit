@@ -3,9 +3,8 @@ import { POINTS } from './config'
 import { weekStart } from './dates'
 
 /** Add points and award any newly earned badges. Returns list of new badge codes. */
-export async function afterActivity(extraPoints: number): Promise<string[]> {
-  const profile = await api.getProfile()
-  if (profile) await api.saveProfile({ points: (profile.points ?? 0) + extraPoints })
+export async function afterActivity(extraPoints: number, reason = 'activity'): Promise<string[]> {
+  if (extraPoints > 0) await api.addPoints(extraPoints, reason)
   const [sessions, checkins, badges, quest] = await Promise.all([api.listSessions(), api.listCheckins(), api.listBadges(), api.getQuest(weekStart())])
   const have = new Set(badges.map((b) => b.code))
   const earned: string[] = []
@@ -22,7 +21,7 @@ export async function afterActivity(extraPoints: number): Promise<string[]> {
     const ok = week.filter((s) => s.duration_min >= quest.duration_min * 0.8).length >= quest.frequency
     if (ok && !have.has('quest_week')) {
       await award('quest_week', true)
-      if (profile) await api.saveProfile({ points: (profile.points ?? 0) + extraPoints + POINTS.QUEST_COMPLETE })
+      await api.addPoints(POINTS.QUEST_COMPLETE, 'quest_complete')
     }
   }
   return earned

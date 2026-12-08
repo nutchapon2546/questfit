@@ -10,6 +10,8 @@ export interface Profile {
   consent: boolean
   points: number
   onboarded: boolean
+  friend_code?: string | null
+  coins?: number
 }
 export interface ActivitySession {
   id?: string
@@ -72,3 +74,16 @@ export interface Questionnaire {
   created_at?: string
 }
 export interface Badge { code: string; earned_at: string }
+
+export type Slot = 'house' | 'garden' | 'court' | 'tree' | 'statue'
+export interface Building { slot: Slot; level: number; disabled_until: string | null }
+export interface Town {
+  coins: number; points: number; shields: number; pending_hammers: number; town_level: number
+  friend_code: string; referrals_used: number; buildings: Building[]
+  attacks: { by: string; at: string; detail: { result: string; slot?: string } }[]
+}
+export interface Friend {
+  id: string; display_name: string; friend_code: string; points: number; town_level: number
+  week_sessions: number; quest_frequency: number | null; buildings: { slot: Slot; level: number; disabled: boolean }[]
+}
+export type Result = { ok: boolean; error?: string; [k: string]: unknown }
